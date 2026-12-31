@@ -67,6 +67,16 @@
           </div>
         </div>
 
+        <div class="config-group">
+          <div class="config-title">PRESET SLOT</div>
+          <div class="toggle-grid toggle-grid-presets" id="cfg-preset-slots" role="group" aria-label="Preset slot selector">
+            <button type="button" class="chip-btn" data-preset="p1" aria-pressed="true">P1</button>
+            <button type="button" class="chip-btn" data-preset="p2" aria-pressed="false">P2</button>
+            <button type="button" class="chip-btn" data-preset="p3" aria-pressed="false">P3</button>
+          </div>
+          <button type="button" id="btn-save-preset" class="btn-save-preset">SAVE TO P1</button>
+        </div>
+
         <div class="config-footer">
           <div id="cfg-card-count" class="config-count">0 CARDS</div>
           <div class="config-actions">
@@ -78,6 +88,12 @@
     </section>
 
     <main id="stage" class="stage">
+      <div class="preset-bar" id="stage-preset-bar" role="group" aria-label="Preset slots">
+        <button type="button" class="preset-btn" data-preset="p1" aria-pressed="true">P1</button>
+        <button type="button" class="preset-btn" data-preset="p2" aria-pressed="false">P2</button>
+        <button type="button" class="preset-btn" data-preset="p3" aria-pressed="false">P3</button>
+      </div>
+
       <div id="card-view" class="card-view">
         <div
           id="prompt-area"

@@ -211,6 +211,26 @@ select:focus-visible,
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.toggle-grid-presets {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.btn-save-preset {
+  width: 100%;
+  min-height: 46px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  background: var(--bg-base);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+}
+
+.btn-save-preset.is-saved {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
 .chip-btn {
   min-height: 46px;
   padding: 0 6px;
@@ -303,16 +323,42 @@ select {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
+  gap: 12px;
   padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
   overflow: hidden;
 }
 
-.card-view {
+.preset-bar {
+  flex: 0 0 auto;
   width: 100%;
   max-width: 560px;
-  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.preset-btn {
+  min-height: 38px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.preset-btn[aria-pressed="true"] {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--accent-fg);
+}
+
+.card-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 560px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -385,6 +431,7 @@ select {
 .empty-view {
   width: 100%;
   max-width: 480px;
+  margin: auto 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -483,7 +530,13 @@ select {
   }
 
   .stage {
+    gap: 6px;
     padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  }
+
+  .preset-btn {
+    min-height: 32px;
+    font-size: 11px;
   }
 
   .card-view {

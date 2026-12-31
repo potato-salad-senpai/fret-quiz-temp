@@ -3,10 +3,12 @@
 
   const STORAGE_KEY = 'fret_quiz_temp_cfg_v1';
   const GRADE_GUARD_MS = 200;
+  const SAVE_FEEDBACK_MS = 900;
   const MIN_FRET = 0;
   const MAX_FRET = 22;
   const VALID_STRINGS = [1, 2, 3, 4, 5, 6];
   const VALID_NOTE_TYPES = ['natural', 'accidentals', 'all'];
+  const PRESET_SLOTS = ['p1', 'p2', 'p3'];
 
   // 標準チューニングの開放弦 MIDI 番号
   const STANDARD_TUNING_MIDI = {
@@ -29,6 +31,12 @@
     noteType: 'all',
   };
 
+  const DEFAULT_PRESETS = {
+    p1: { strings: [1, 2, 3, 4, 5, 6], minFret: 0, maxFret: 12, noteType: 'all' },
+    p2: { strings: [5, 6], minFret: 0, maxFret: 12, noteType: 'natural' },
+    p3: { strings: [1, 2, 3, 4, 5, 6], minFret: 0, maxFret: 22, noteType: 'all' },
+  };
+
   const el = {
     topbar: document.getElementById('topbar'),
     statusRound: document.getElementById('status-round'),
@@ -40,6 +48,9 @@
     cfgMinFret: document.getElementById('cfg-min-fret'),
     cfgMaxFret: document.getElementById('cfg-max-fret'),
     cfgNoteType: document.getElementById('cfg-note-type'),
+    cfgPresetSlots: document.getElementById('cfg-preset-slots'),
+    btnSavePreset: document.getElementById('btn-save-preset'),
+    stagePresetBar: document.getElementById('stage-preset-bar'),
     cfgCardCount: document.getElementById('cfg-card-count'),
     btnResetDeck: document.getElementById('btn-reset-deck'),
     btnCloseConfig: document.getElementById('btn-close-config'),
@@ -66,6 +77,8 @@
     isReviewRound: false,
     isRevealed: false,
     revealedAt: 0,
+    saveFeedbackTimer: null,
+    saveFeedbackText: '',
     missedMap: new Map(),
   };
 
@@ -77,9 +90,19 @@
     return Math.min(max, Math.max(min, num));
   }
 
-  function sanitizeConfig(raw) {
+  function cloneCondition(cond) {
+    return {
+      strings: [...cond.strings],
+      minFret: cond.minFret,
+      maxFret: cond.maxFret,
+      noteType: cond.noteType,
+    };
+  }
+
+  function sanitizeCondition(raw, fallback) {
+    const base = fallback || DEFAULT_CONFIG;
     if (!raw || typeof raw !== 'object') {
-      return { ...DEFAULT_CONFIG, strings: [...DEFAULT_CONFIG.strings] };
+      return cloneCondition(base);
     }
 
     const strings = Array.isArray(raw.strings)
@@ -90,29 +113,53 @@
               .filter((v) => Number.isInteger(v) && VALID_STRINGS.includes(v)),
           ),
         ).sort((a, b) => a - b)
-      : [...DEFAULT_CONFIG.strings];
+      : [...base.strings];
 
-    const minFret = clampInt(raw.minFret, MIN_FRET, MAX_FRET, DEFAULT_CONFIG.minFret);
+    const minFret = clampInt(raw.minFret, MIN_FRET, MAX_FRET, base.minFret);
     const maxFret = Math.max(
       minFret,
-      clampInt(raw.maxFret, MIN_FRET, MAX_FRET, DEFAULT_CONFIG.maxFret),
+      clampInt(raw.maxFret, MIN_FRET, MAX_FRET, base.maxFret),
     );
-    const noteType = VALID_NOTE_TYPES.includes(raw.noteType)
-      ? raw.noteType
-      : DEFAULT_CONFIG.noteType;
+    const noteType = VALID_NOTE_TYPES.includes(raw.noteType) ? raw.noteType : base.noteType;
 
     return { strings, minFret, maxFret, noteType };
+  }
+
+  function buildDefaultPresets() {
+    const presets = {};
+    PRESET_SLOTS.forEach((slot) => {
+      presets[slot] = cloneCondition(DEFAULT_PRESETS[slot]);
+    });
+    return presets;
+  }
+
+  function sanitizeConfig(raw) {
+    // 既存のフラット v1 保存データと互換性を保ちつつプリセット領域を補完する
+    const condition = sanitizeCondition(raw, DEFAULT_CONFIG);
+    const activePreset =
+      raw && typeof raw === 'object' && PRESET_SLOTS.includes(raw.activePreset)
+        ? raw.activePreset
+        : 'p1';
+    const rawPresets = raw && typeof raw === 'object' && raw.presets && typeof raw.presets === 'object'
+      ? raw.presets
+      : {};
+    const presets = {};
+    PRESET_SLOTS.forEach((slot) => {
+      presets[slot] = sanitizeCondition(rawPresets[slot], DEFAULT_PRESETS[slot]);
+    });
+
+    return { ...condition, activePreset, presets };
   }
 
   function loadConfig() {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (!saved) {
-        return { ...DEFAULT_CONFIG, strings: [...DEFAULT_CONFIG.strings] };
+        return { ...cloneCondition(DEFAULT_CONFIG), activePreset: 'p1', presets: buildDefaultPresets() };
       }
       return sanitizeConfig(JSON.parse(saved));
     } catch (_err) {
-      return { ...DEFAULT_CONFIG, strings: [...DEFAULT_CONFIG.strings] };
+      return { ...cloneCondition(DEFAULT_CONFIG), activePreset: 'p1', presets: buildDefaultPresets() };
     }
   }
 
@@ -336,17 +383,85 @@
     el.gradeActions.hidden = !state.isRevealed;
   }
 
+  function clearSaveFeedback() {
+    if (state.saveFeedbackTimer !== null) {
+      window.clearTimeout(state.saveFeedbackTimer);
+      state.saveFeedbackTimer = null;
+    }
+    state.saveFeedbackText = '';
+  }
+
+  function renderPresetControls() {
+    const active = state.config.activePreset;
+    const syncGroup = (container) => {
+      if (!container) {
+        return;
+      }
+      container.querySelectorAll('button[data-preset]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.preset === active));
+      });
+    };
+    syncGroup(el.stagePresetBar);
+    syncGroup(el.cfgPresetSlots);
+
+    if (el.btnSavePreset) {
+      const defaultLabel = `SAVE TO ${active.toUpperCase()}`;
+      el.btnSavePreset.textContent = state.saveFeedbackText || defaultLabel;
+      el.btnSavePreset.classList.toggle('is-saved', Boolean(state.saveFeedbackText));
+    }
+  }
+
   function render() {
     renderStatus();
     renderConfig();
+    renderPresetControls();
     renderStage();
   }
 
   function applyConfigChange(patch) {
+    // プリセット自体は明示的に SAVE を押したときだけ上書きする
     state.config = sanitizeConfig({ ...state.config, ...patch });
     saveConfig(state.config);
     resetQuizDeck();
     render();
+  }
+
+  function selectPreset(slot) {
+    if (!PRESET_SLOTS.includes(slot)) {
+      return;
+    }
+    const presetCond = sanitizeCondition(state.config.presets[slot], DEFAULT_PRESETS[slot]);
+    clearSaveFeedback();
+    state.config = sanitizeConfig({
+      ...state.config,
+      ...presetCond,
+      activePreset: slot,
+    });
+    saveConfig(state.config);
+    resetQuizDeck();
+    render();
+  }
+
+  function saveCurrentToPreset() {
+    const slot = state.config.activePreset;
+    const snapshot = cloneCondition(state.config);
+    state.config = {
+      ...state.config,
+      presets: {
+        ...state.config.presets,
+        [slot]: snapshot,
+      },
+    };
+    saveConfig(state.config);
+
+    clearSaveFeedback();
+    state.saveFeedbackText = `SAVED TO ${slot.toUpperCase()}`;
+    renderPresetControls();
+    state.saveFeedbackTimer = window.setTimeout(() => {
+      state.saveFeedbackTimer = null;
+      state.saveFeedbackText = '';
+      renderPresetControls();
+    }, SAVE_FEEDBACK_MS);
   }
 
   function bindEvents() {
@@ -398,6 +513,22 @@
       if (nextType && nextType !== state.config.noteType) {
         applyConfigChange({ noteType: nextType });
       }
+    });
+
+    const bindPresetGroup = (container) => {
+      container.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('button[data-preset]');
+        if (!btn) {
+          return;
+        }
+        selectPreset(btn.dataset.preset);
+      });
+    };
+    bindPresetGroup(el.stagePresetBar);
+    bindPresetGroup(el.cfgPresetSlots);
+
+    el.btnSavePreset.addEventListener('click', () => {
+      saveCurrentToPreset();
     });
 
     el.promptArea.addEventListener('click', () => {
