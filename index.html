@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="theme-color" content="#040506">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FRET QUIZ">
+  <title>FRET QUIZ</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar" id="topbar">
+      <div class="topbar-meta">
+        <div class="brand">FRET QUIZ</div>
+        <div class="status-row" aria-live="polite">
+          <span id="status-round" class="status-badge">CYCLE 1</span>
+          <span id="status-progress" class="status-progress">0/0</span>
+          <span id="status-missed" class="status-missed" hidden>MISS 0</span>
+        </div>
+      </div>
+      <button
+        type="button"
+        id="btn-config"
+        class="btn-header"
+        aria-expanded="false"
+        aria-controls="config-panel"
+      >CONFIG</button>
+    </header>
+
+    <section id="config-panel" class="config-panel" aria-label="Quiz configuration" hidden>
+      <div class="config-inner">
+        <div class="config-group">
+          <div class="config-title">TARGET STRINGS</div>
+          <div class="toggle-grid toggle-grid-strings" id="cfg-strings">
+            <button type="button" class="chip-btn" data-string="1" aria-pressed="true">S1</button>
+            <button type="button" class="chip-btn" data-string="2" aria-pressed="true">S2</button>
+            <button type="button" class="chip-btn" data-string="3" aria-pressed="true">S3</button>
+            <button type="button" class="chip-btn" data-string="4" aria-pressed="true">S4</button>
+            <button type="button" class="chip-btn" data-string="5" aria-pressed="true">S5</button>
+            <button type="button" class="chip-btn" data-string="6" aria-pressed="true">S6</button>
+          </div>
+        </div>
+
+        <div class="config-group">
+          <div class="config-title">FRET SPAN</div>
+          <div class="span-row">
+            <select id="cfg-min-fret" class="select-box" aria-label="Minimum fret"></select>
+            <span class="span-dash" aria-hidden="true">-</span>
+            <select id="cfg-max-fret" class="select-box" aria-label="Maximum fret"></select>
+          </div>
+        </div>
+
+        <div class="config-group">
+          <div class="config-title">NOTE TYPE</div>
+          <div class="toggle-grid toggle-grid-types" id="cfg-note-type">
+            <button type="button" class="chip-btn" data-note-type="natural" aria-pressed="false">Natural</button>
+            <button type="button" class="chip-btn" data-note-type="accidentals" aria-pressed="false">Accidentals</button>
+            <button type="button" class="chip-btn" data-note-type="all" aria-pressed="true">All</button>
+          </div>
+        </div>
+
+        <div class="config-footer">
+          <div id="cfg-card-count" class="config-count">0 CARDS</div>
+          <div class="config-actions">
+            <button type="button" id="btn-reset-deck" class="btn-secondary">SHUFFLE</button>
+            <button type="button" id="btn-close-config" class="btn-primary">DONE</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main id="stage" class="stage">
+      <div id="card-view" class="card-view">
+        <div
+          id="prompt-area"
+          class="prompt-area"
+          role="button"
+          tabindex="0"
+          aria-label="Tap to show answer"
+        >
+          <div id="prompt-text" class="prompt-text"></div>
+          <div id="prompt-hint" class="prompt-hint">TAP TO SHOW ANSWER</div>
+        </div>
+        <div id="answer-slot" class="answer-slot" aria-live="polite">
+          <div id="answer-note" class="answer-note"></div>
+        </div>
+      </div>
+
+      <div id="empty-view" class="empty-view" hidden>
+        <div class="empty-title">NO MATCHING CARDS</div>
+        <div class="empty-sub">OPEN CONFIG TO ADJUST CONDITIONS</div>
+      </div>
+    </main>
+
+    <footer class="action-bar" id="action-bar">
+      <button type="button" id="btn-reveal" class="btn-action btn-reveal">SHOW ANSWER</button>
+      <div id="grade-actions" class="grade-actions" hidden>
+        <button type="button" id="btn-miss" class="btn-action btn-miss">MISS</button>
+        <button type="button" id="btn-ok" class="btn-action btn-ok">OK</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
